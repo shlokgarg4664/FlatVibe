@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FlatVibe</title>
+<meta name="claude:search" content="FlatVibe is a flatmate matching demo for urban India. You take a lifestyle quiz, swipe on sample profiles, compare habits, chat and propose flat visits. A light, phone-style app, like a Tinder for flatmates.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#FAF9F6;--ink:#1E293B;--co:#FF5A36;--g:#10B981;--li:#d9f84a;--vi:#c9b6ff;color-scheme:light}
+*{box-sizing:inherit}html,body{height:100%;margin:0}body{background:var(--vi);color:var(--ink);font:500 15px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+#app{max-width:430px;height:100%;margin:auto;background:var(--bg) radial-gradient(#1e293b14 1.5px,transparent 1.5px) 0 0/18px 18px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+main{flex:1;overflow-y:auto;padding:16px}h1,h2,h3{margin:4px 0 10px;line-height:1.05;font-weight:800;letter-spacing:-.02em}h1{font-size:56px}h2{font-size:34px}h3{font-size:22px}
+.c{background:#fff;border:2.5px solid var(--ink);border-radius:22px;box-shadow:5px 5px 0 var(--ink);padding:14px;margin:0 4px 18px 0}
+button,input,select{font:inherit;color:inherit}button{border:2px solid var(--ink);background:#fff;border-radius:99px;padding:8px 14px;font-weight:800;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+button:active{transform:translate(3px,3px);box-shadow:none}:focus-visible{outline:3px solid #6d4aff;outline-offset:2px}
+.p{background:var(--co)}.on{background:var(--li)}
+input,select{width:100%;padding:10px 12px;border:2px solid var(--ink);border-radius:14px;background:#fff;margin:4px 0 12px}input[type=range]{accent-color:var(--co);border:0;padding:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+.t{font-size:12px;font-weight:800;padding:3px 10px;border:1.5px solid var(--ink);border-radius:99px;background:#a7f3d0}.w{background:#fde68a}
+nav{display:flex;gap:4px;margin:0 10px 10px;padding:6px;background:var(--ink);border-radius:26px}nav:empty{display:none}nav button{flex:1;border:0;box-shadow:none;border-radius:20px;font-size:11px;padding:7px 0;background:none;color:#fff}nav .cur{background:var(--li);color:var(--ink)}
+.av{width:58px;height:58px;border:2px solid var(--ink);border-radius:20px;display:grid;place-items:center;font-size:32px;flex:none;transform:rotate(-4deg)}
+#card{touch-action:pan-y;user-select:none;cursor:grab;padding:0;overflow:hidden}.hero{height:200px;display:grid;place-items:center;font-size:118px;border-bottom:2.5px solid var(--ink)}
+.score{float:right;background:var(--li);border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:50%;width:66px;height:66px;display:grid;place-items:center;font-weight:800;font-size:20px;transform:rotate(8deg);margin-left:8px}.score.low{background:#fde68a}
+.ov{position:absolute;inset:0;background:#1e293bb0;display:flex;align-items:flex-end;z-index:5}.ov>div{background:var(--bg);width:100%;max-height:92%;overflow:auto;border-radius:30px 30px 0 0;border-top:3px solid var(--ink);padding:18px}
+.msg{max-width:80%;padding:9px 13px;border:2px solid var(--ink);border-radius:18px 18px 18px 4px;background:#fff;margin:7px 0}.me{margin-left:auto;background:var(--vi);border-radius:18px 18px 4px 18px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 2px;border-bottom:1.5px dashed #1e293b55;text-align:left}
+</style></head><body><div id="app"><main id="m"></main><nav id="n"></nav></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const Q={sleep:['Sleep',['Early Bird','Balanced','Night Owl']],clean:['Cleaning',['Daily Cleaner','Weekly Tidy','Chill / Messy']],food:['Kitchen',['Veg','Eggetarian','Non-Veg','Drinks-friendly']],smoke:['Smoking',['Non-smoker','Occasional','Smoker']],drink:['Drinking',['Non-drinker','Social drinker','Regular']],guests:['Guests',['Quiet home','Weekend hangouts','Party-friendly']],pets:['Pets',['No pets','Pet-friendly','Has a pet']],work:['Work',['WFH','Hybrid','Office daily']]};
+const D={smoke:'Must be a non-smoker',party:'No parties',veg:'Vegetarian kitchen only',pet:'No pets at home'};
+const C=['Bengaluru','Mumbai','Delhi NCR','Pune','Hyderabad','Chennai'];
+// name,age,gender,role,city,area,rent,hasFlat,habits,emoji,bio
+const P=[
+['Aanya Sharma',25,'F','Product designer, Razorpay','Bengaluru','Indiranagar',18000,1,'00000001','👩🏽‍🎨','Dishes in the sink = straight to jail.'],
+['Rohan Mehta',27,'M','SDE, Flipkart','Bengaluru','HSR Layout',16000,1,'21221112','👨🏽‍💻','My code compiles at 2 AM. So do my Maggi cravings.'],
+['Sneha Iyer',24,'F','Analyst, Deloitte','Bengaluru','Koramangala',15000,0,'10001012','👩🏾‍💼','Filter coffee at 7, lights out by 11.'],
+['Kabir Khan',26,'M','Content lead, startup','Mumbai','Bandra',32000,1,'11211121','🧔🏽','Weekend biryani is a house policy.'],
+['Priya Nair',28,'F','Doctor, resident','Mumbai','Powai',24000,0,'01000002','👩🏽‍⚕️','I need quiet, clean counters and nothing else.'],
+['Arjun Desai',23,'M','Student, Symbiosis','Pune','Viman Nagar',9000,0,'22112210','🧑🏽‍🎓','Chill about mess, serious about rent dates.'],
+['Meera Kulkarni',26,'F','QA engineer, Persistent','Pune','Kothrud',12000,1,'00000021','👩🏻‍💻','My dog Bruno does the interviews.'],
+['Vikram Singh',29,'M','Consultant, EY','Delhi NCR','Gurgaon Sector 43',26000,1,'11211102','👨🏻‍💼','Out all week, hosting on Saturdays.'],
+['Ishita Bansal',25,'F','Marketing, Zomato','Delhi NCR','Gurgaon Sector 43',20000,0,'11111111','👩🏼','I label my containers. Lovingly.'],
+['Farhan Ali',27,'M','Data scientist','Hyderabad','Gachibowli',14000,1,'10200001','👨🏽‍🔬','I cook, you clean. Or the reverse.'],
+['Divya Raman',24,'F','UX writer','Chennai','Adyar',13000,0,'00000010','👩🏾','Plants welcome. Passive-aggressive notes are not.']
+].map((a,i)=>({id:i,name:a[0],age:a[1],g:a[2],role:a[3],city:a[4],area:a[5],rent:a[6],flat:a[7],h:Object.fromEntries(Object.keys(Q).map((k,j)=>[k,Q[k][1][+a[8][j]]])),e:a[9],bio:a[10],col:`hsl(${i*67%360} 70% 88%)`}));
+let S={me:null,sw:{},m:[],chat:{},meet:[],kyc:0};
+try{S={...S,...JSON.parse(localStorage.flatvibe||'{}')}}catch(e){}
+const save=()=>{try{localStorage.flatvibe=JSON.stringify(S)}catch(e){}};
+let tab='Discover',f={city:'All',g:'All',max:60000,ver:0,flat:0},open=null,step=0,d=S.me||{mode:'need',name:'',age:'',job:'',city:'Bengaluru',area:'',rent:18000,date:'',h:{},deal:[]};
+const breaks=p=>S.me.deal.filter(x=>x=='smoke'?p.h.smoke!='Non-smoker':x=='party'?p.h.guests=='Party-friendly':x=='veg'?p.h.food!='Veg':p.h.pets=='Has a pet');
+function match(p){let pts=0,all=0,good=[],bad=[];for(const k in Q){const o=Q[k][1],a=o.indexOf(S.me.h[k]),b=o.indexOf(p.h[k]),w=['sleep','clean','smoke'].includes(k)?2:1,v=1-Math.abs(a-b)/(o.length-1);pts+=v*w;all+=w;if(a==b)good.push('Both: '+p.h[k]);else if(v<=.5)bad.push(Q[k][0]+': '+p.h[k])}
+const bv=Math.max(0,1-Math.abs(S.me.rent-p.rent)/S.me.rent);pts+=bv*2+(S.me.city==p.city?2:0);all+=4;
+let s=Math.round(pts/all*100);const br=breaks(p);br.forEach(x=>bad.unshift('Dealbreaker: '+D[x]));if(br.length)s=Math.min(s,40);return{s,good,bad}}
+const ver=p=>p.id%4!=3,rs=n=>'₹'+n.toLocaleString('en-IN');
+const tags=(x,n=9)=>`<div class="row">${x.good.slice(0,n).map(t=>`<span class="t">✓ ${t}</span>`).join('')}${x.bad.slice(0,n).map(t=>`<span class="t w">! ${t}</span>`).join('')}</div>`;
+const head=p=>{const x=match(p);return`<span class="score ${x.s<65?'low':''}">${x.s}%</span><h3>${p.name}, ${p.age}</h3><div>${p.role}</div><div><b>${rs(p.rent)}</b>/month, ${p.area}, ${p.city}</div><div class="row">${ver(p)?'<span class="t">🛡 ID verified</span><span class="t">💼 Work/college verified</span>':'<span class="t w">Not verified</span>'}<span class="t">${p.flat?'Has a flat':'Looking for a room'}</span></div>`};
+const room=p=>`<div class="row">${['🛏️ Bedroom','🛋️ Living room','🍳 Kitchen'].map(t=>`<span class="c" style="background:${p.col};flex:1;text-align:center">${t}</span>`).join('')}</div>
+<table>${[['Rent (your share)',p.rent],['Deposit (your share)',p.rent*3],['Maid + cook',2200],['Wi-Fi split',500],['Electricity (approx.)',900]].map(r=>`<tr><td>${r[0]}<td>${rs(r[1])}`).join('')}</table>`;
+const av=p=>`<div class="av" style="background:${p.col}">${p.e}</div>`;
+const modal=h=>{close_();const o=document.createElement('div');o.className='ov';o.innerHTML=`<div><button data-a="x">Close</button>${h}</div>`;$('#app').append(o)};
+const close_=()=>document.querySelector('.ov')?.remove();
+function quiz(){$('#n').innerHTML='';const inp=(k,l,t='text')=>`<label>${l}<input data-f="${k}" type="${t}" value="${esc(d[k])}"></label>`;const pick=(k,v,l,on)=>`<button class="${on?'on':''}" data-a="pick" data-k="${k}" data-v="${v}">${l}</button>`;
+let h=`<h1>Flat<br>Vibe ✨</h1><p>Step ${step+1} of 3. Vibe check before the 11-month lock-in.</p>`;
+if(step==0)h+=`<div class="row">${pick('mode','have','I have a flat & need a flatmate',d.mode=='have')}${pick('mode','need',"I'm looking for a room + flatmate",d.mode=='need')}</div>${inp('name','Name')}${inp('age','Age','number')}${inp('job','Job or college')}<label>City<select data-f="city">${C.map(c=>`<option ${c==d.city?'selected':''}>${c}</option>`).join('')}</select></label>${inp('area','Preferred localities')}<label>Monthly budget: <b id="rv">${rs(+d.rent)}</b> (top of scale means ₹60,000+)<input data-f="rent" type="range" min="8000" max="60000" step="1000" value="${d.rent}"></label>${inp('date','Move-in date','date')}`;
+if(step==1)h+=Object.entries(Q).map(([k,[l,o]])=>`<div class="c"><b>${l}</b><div class="row">${o.map(v=>pick('h.'+k,v,v+(k=='sleep'?{'Early Bird':' (10–11 PM)','Night Owl':' (2+ AM)'}[v]||'':''),d.h[k]==v)).join('')}</div></div>`).join('');
+if(step==2)h+=`<h3>Pick up to 2 dealbreakers</h3><div class="row">${Object.entries(D).map(([k,l])=>pick('deal',k,l,d.deal.includes(k))).join('')}</div>`;
+$('#m').innerHTML=h+`<p id="err" style="color:#b45309"></p><div class="row">${step?'<button data-a="back">Back</button>':''}<button class="p" data-a="next">${step<2?'Continue':'Find my people'}</button></div>`}
+const list=()=>P.filter(p=>!S.sw[p.id]&&(f.city=='All'||p.city==f.city)&&(f.g=='All'||p.g==f.g)&&p.rent<=(f.max>=60000?1e9:f.max)&&(!f.ver||ver(p))&&(!f.flat||p.flat)).sort((a,b)=>match(b).s-match(a).s);
+const left=()=>{const t=new Date().toDateString();if(S.day!=t){S.day=t;S.n=0}return S.plus?Infinity:8-S.n};
+function render(){if(!S.me||S.edit)return quiz();
+$('#n').innerHTML=['Discover','Matches','Chat','Listings','Profile'].map((t,i)=>`<button class="${t==tab?'cur':''}" data-a="tab" data-v="${t}">${'🔥💞💬🏠👤'.match(/./gu)[i]}<br>${t}</button>`).join('');
+let h=`<h2>${tab}</h2>`;const mm=S.m.map(i=>P[i]);
+if(tab=='Discover'){const sel=(k,o)=>`<select data-q="${k}" style="width:auto">${o.map(([v,l])=>`<option value="${v}" ${f[k]==v?'selected':''}>${l}</option>`).join('')}</select>`;
+h+=`<div class="row">${sel('city',['All',...C].map(c=>[c,c=='All'?'All cities':c]))}${sel('g',[['All','Any gender'],['F','Women'],['M','Men']])}${sel('max',[60000,30000,20000,15000,10000].map(v=>[v,v==60000?'Any budget':'Up to '+rs(v)]))}<button class="${f.ver?'on':''}" data-a="f" data-v="ver">Verified only</button><button class="${f.flat?'on':''}" data-a="f" data-v="flat">Has a flat</button></div>`;
+const p=list()[0];
+h+=p?`<div class="c" id="card" data-id="${p.id}"><div class="hero" style="background:${p.col}">${p.e}</div><div style="padding:14px">${head(p)}<p>“${p.bio}”</p>${tags(match(p),3)}<button data-a="full" data-v="${p.id}">View full profile</button></div></div><div class="row" style="justify-content:center"><button data-a="sw" data-v="pass">✕ Nah</button><button data-a="sw" data-v="save">★ Maybe</button><button class="p" data-a="sw" data-v="like">♥ Vibe</button></div><p style="text-align:center">${S.plus?'Unlimited swipes':left()+' free swipes left today'}</p>`:`<div class="c">No more profiles for these filters. Widen them, or <button data-a="redo">see passed profiles again</button></div>`}
+if(tab=='Matches'){h+=mm.length?mm.map(p=>`<div class="c row">${av(p)}<div style="flex:1"><b>${p.name}</b><br>${match(p).s}% match</div><button data-a="cmp" data-v="${p.id}">Breakdown</button><button class="p" data-a="chat" data-v="${p.id}">Chat</button></div>`).join(''):'<div class="c">No matches yet. Tap ♥ on someone in Discover.</div>';
+const sv=P.filter(p=>S.sw[p.id]=='save');if(sv.length)h+='<h3>Saved</h3>'+sv.map(p=>`<button data-a="full" data-v="${p.id}">★ ${p.name}</button> `).join('')}
+if(tab=='Chat'){if(open==null||!S.m.includes(open))h+=mm.length?mm.map(p=>`<div class="c row">${av(p)}<b style="flex:1">${p.name}</b><button data-a="chat" data-v="${p.id}">Open</button></div>`).join(''):'<div class="c">Match with someone to start a chat.</div>';
+else{const p=P[open];h=`<button data-a="chat" data-v="">Back</button> <button class="p" data-a="meet">Schedule meetup / flat visit</button><h3>${p.name}</h3><p><small>Demo chat: replies are automatic.</small></p>${(S.chat[open]||[]).map(x=>`<div class="msg ${x[0]?'me':''}">${esc(x[1])}</div>`).join('')}<div class="row">${['How do we split rent, maid and cook?','Vibe check: sleep time, guests, dishes?'].map(t=>`<button data-a="say" data-v="${t}">${t}</button>`).join('')}</div><input id="msg" placeholder="Type a message"><button class="p" data-a="send">Send</button>`}}
+if(tab=='Listings')h+=P.filter(p=>p.flat).map(p=>`<div class="c"><b>Room in ${p.area}, ${p.city}</b> ${S.boost&&0?'':''}<div>${ver(p)?'<span class="t">🛡 Verified flat</span>':'<span class="t w">Unverified</span>'} with ${p.name}</div><div>${rs(p.rent)}/month</div><button data-a="full" data-v="${p.id}">Rent breakdown</button></div>`).join('');
+if(tab=='Listings'&&S.boost)h=h.replace('</h2>',`</h2><div class="c">📌 <b>Your flat in ${esc(S.me.area||S.me.city)}</b><br><span class="t">Boosted and verified (demo)</span></div>`);
+if(tab=='Profile')h+=`<div class="c"><h3>${esc(S.me.name)} ${S.kyc?'✅':''}</h3>${S.kyc?'<span class="t">Verified identity (demo)</span>':''}<div>${esc(S.me.job)}<br>${esc(S.me.area)} ${S.me.city}, ${rs(+S.me.rent)}<br>Move-in: ${esc(S.me.date)||'flexible'}</div>${tags({good:Object.values(S.me.h),bad:S.me.deal.map(x=>D[x])})}<button data-a="edit">Edit answers</button> <button data-a="kyc">Verify identity</button> <button class="p" data-a="plus">FlatVibe Plus</button></div><h3>Meetups</h3>${S.meet.map(x=>`<div class="c">${esc(x.type)} with ${P[x.id].name}<br>${esc(x.when)}<br>${esc(x.where)}<br><small>Proposed</small></div>`).join('')||'<p>None proposed yet.</p>'}`;
+$('#m').innerHTML=h;drag()}
+function swipe(v){const p=list()[0];if(!p)return;if(left()<=0)return plus();S.n++;S.sw[p.id]=v;const hit=v=='like'&&!breaks(p).length&&match(p).s>=50;if(hit){S.m.push(p.id);S.chat[p.id]=[[0,'Hey! Looks like we matched. When are you planning to move?']]}save();
+const c=$('#card');c.style.transition='.25s';c.style.transform=`translateX(${v=='pass'?-500:v=='like'?500:0}px) translateY(${v=='save'?-500:0}px)`;
+setTimeout(()=>{render();if(hit)modal(`<div style="text-align:center"><div style="font-size:60px">🎉</div><h2>It's a FlatMatch!</h2><p>You and ${p.name} are ${match(p).s}% compatible.</p><button class="p" data-a="chat" data-v="${p.id}">Say hi</button></div>`)},250)}
+function drag(){const c=$('#card');if(!c)return;let x=null,dx=0;c.onpointerdown=e=>{if(e.target.closest('button'))return;x=e.clientX;dx=0;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(x==null)return;dx=e.clientX-x;c.style.transform=`translateX(${dx}px) rotate(${dx/20}deg)`};c.onpointerup=c.onpointercancel=()=>{x=null;if(Math.abs(dx)>90)swipe(dx>0?'like':'pass');else c.style.transform=''}}
+function plus(){modal(`<h2>FlatVibe Plus</h2><p>Demo only. No money is charged.</p><div class="c"><b>Free</b><br>Core profile, 8 swipes a day, basic chat.</div><div class="c"><b>Verified identity check</b><br>Govt ID plus work email.<br><button data-a="kyc">Verify me</button></div><div class="c"><b>Verified listing boost, ₹499 once</b><br>Pin your flat for 3× visibility.<br><button data-a="boost">${S.boost?'Active':'Try boost'}</button></div><div class="c"><b>Concierge matching, ₹999/month</b><br>Unlimited swipes, dealbreaker filters, curated shortlist.<br><button class="p" data-a="buy">${S.plus?'Active':'Try concierge'}</button></div>`)}
+function say(t){if(!t.trim())return;const id=open;S.chat[id].push([1,t]);save();render();setTimeout(()=>{S.chat[id]?.push([0,/rent|split|maid/i.test(t)?'Equal split for rent and bills, maid and cook shared. Sound fair?':'Good question. Can we go over it on a quick call or coffee?']);save();if(tab=='Chat'&&open==id)render()},800)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,v,k}=b.dataset,p=P[v];
+if(a=='pick'){if(k=='deal'){d.deal=d.deal.includes(v)?d.deal.filter(x=>x!=v):[...d.deal,v].slice(-2)}else if(k[1]=='.')d.h[k.slice(2)]=v;else d[k]=v;const t=$('#m').scrollTop;quiz();$('#m').scrollTop=t;return}
+if(a=='next'){if(step==0&&(!d.name.trim()||!(d.age>=18)))return $('#err').textContent='Enter your name and an age of 18 or above.';if(step==1&&Object.keys(Q).some(q=>!d.h[q]))return $('#err').textContent='Pick one answer in every section.';if(step<2){step++;quiz();$('#m').scrollTop=0;return}S.me=d;S.edit=0;step=0;f.city=d.city;save()}
+if(a=='back'){step--;return quiz()}
+if(a=='x')return close_();
+if(a=='tab'){tab=v;open=null}
+if(a=='f')f[v]^=1;
+if(a=='sw')return swipe(v);
+if(a=='redo'){for(const i in S.sw)if(S.sw[i]=='pass')delete S.sw[i]}
+if(a=='full')return modal(`<div class="c">${head(p)}<p>“${p.bio}”</p>${tags(match(p))}</div>${p.flat?room(p):''}<div class="c"><b>My dishwashing rule:</b> ${p.h.clean=='Daily Cleaner'?'Wash it before you sit down.':p.h.clean=='Weekly Tidy'?'Cleared by Sunday.':'The sink is a waiting room.'}<br><b>Worst flatmate story I'm avoiding:</b> ${['The 2 AM speaker.','The vanishing rent transfer.','The science experiment in the fridge.'][p.id%3]}<br><b>Living with me looks like:</b> ${p.h.guests}, ${p.h.work}.</div>`);
+if(a=='cmp')return modal(`<h3>You and ${p.name}: ${match(p).s}%</h3><table><tr><th><th>You<th>${p.name.split(' ')[0]}${['sleep','clean','pets','smoke','guests'].map(q=>`<tr><td>${Q[q][0]}<td>${S.me.h[q]}<td>${p.h[q]}`).join('')}<tr><td>Budget<td>${rs(+S.me.rent)}<td>${rs(p.rent)}</table>`);
+if(a=='chat'){close_();tab='Chat';open=v===''?null:+v}
+if(a=='say')return say(v);if(a=='send')return say($('#msg').value);
+if(a=='meet')return modal(`<h3>Propose a meetup</h3><select id="mt"><option>Coffee meetup</option><option>Flat tour in person</option><option>Video flat tour</option></select><input id="md" type="date"><input id="mh" type="time"><input id="mw" placeholder="Place or video link"><p id="me"></p><button class="p" data-a="propose">Send proposal</button>`);
+if(a=='propose'){const [t,dt,tm,w]=['#mt','#md','#mh','#mw'].map(s=>$(s).value);if(!dt||!tm||!w.trim())return $('#me').textContent='Add a date, time and place.';S.meet.push({id:open,type:t,when:dt+' '+tm,where:w});S.chat[open].push([1,`${t} on ${dt} at ${tm}, ${w}. Does this work?`]);close_()}
+if(a=='kyc')return modal(`<h3>Verify identity</h3><p>This is a mock check. Do not enter real ID numbers, and nothing you type is stored.</p><input placeholder="LinkedIn URL or work email" id="km"><button class="p" data-a="kycok">Run demo verification</button>`);
+if(a=='kycok'){S.kyc=1;close_()}
+if(a=='plus')return plus();
+if(a=='boost'){S.boost=1;save();render();return plus()}
+if(a=='buy'){S.plus=1;save();render();return plus()}
+if(a=='edit'){S.edit=1;d={...S.me};step=0}
+save();render()});
+document.addEventListener('input',e=>{const{f:k,q}=e.target.dataset;if(k){d[k]=e.target.value;if(k=='rent')$('#rv').textContent=rs(+d.rent)}if(q){f[q]=q=='max'?+e.target.value:e.target.value;render()}});
+render();
+</script></body></html>
